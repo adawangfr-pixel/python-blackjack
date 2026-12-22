@@ -1,295 +1,298 @@
-# Blackjack — Jeu de cartes en Python
+# Blackjack — Python Console Card Game
 
-**Projet MIAGE APC — Université Toulouse 1 Capitole**  
-**Auteurs :** WANG Yanhua, Wang Yingfei  
-**Version de référence :** V5.0 — reconstitution et correction du code
+**MIAGE APC Project — Université Toulouse 1 Capitole**  
+**Authors:** WANG Yanhua, Wang Yingfei  
+**Reference version:** V5.0 — Reconstructed and corrected implementation
 
-Un jeu de Blackjack jouable dans le terminal, développé en Python avec une approche de programmation structurée. Plusieurs joueurs humains et robots peuvent jouer dans la même partie. Le programme gère le sabot, les mises, la distribution, les décisions des joueurs, le tour du croupier, les paiements et la sauvegarde.
-
-
----
-
-## Sommaire
-
-- [1. Présentation du jeu](#1-présentation-du-jeu)
-- [2. Règles et paramètres](#2-règles-et-paramètres)
-- [3. Lancer le programme](#3-lancer-le-programme)
-- [4. Déroulement complet d'une manche](#4-déroulement-complet-dune-manche)
-- [5. Architecture et choix de conception](#5-architecture-et-choix-de-conception)
-- [6. Structure des données](#6-structure-des-données)
-- [7. Description des fonctions](#7-description-des-fonctions)
-- [8. Stratégies des robots](#8-stratégies-des-robots)
-- [9. Calcul des points et cas particuliers](#9-calcul-des-points-et-cas-particuliers)
-- [10. Paiement et gestion du bankroll](#10-paiement-et-gestion-du-bankroll)
-- [11. Sauvegarde et chargement](#11-sauvegarde-et-chargement)
-- [12. Bibliothèques et techniques Python](#12-bibliothèques-et-techniques-python)
-- [13. Limites connues et évolutions possibles](#13-limites-connues-et-évolutions-possibles)
+A console-based Blackjack game written in Python. The game supports multiple human and robot players at the same table. It manages the card shoe, bets, dealing, player decisions, the dealer's turn, payouts, and game saving/loading.
 
 ---
 
-## 1. Présentation du jeu
+## Table of Contents
 
-Le projet reproduit le fonctionnement général d'une partie de Blackjack dans une interface textuelle. Chaque joueur joue contre le croupier ; les joueurs ne se comparent pas directement entre eux.
-
-Le programme cherche à rester lisible et modulaire. La logique est organisée en fonctions qui partagent un dictionnaire central nommé `game_info`. Les cartes sont représentées par des tuples, les joueurs par des dictionnaires et les collections de cartes ou de joueurs par des listes.
-
-### Fonctionnalités principales
-
-- De 1 à 5 joueurs au total, avec une combinaison de joueurs humains et de robots.
-- Un sabot constitué de 6 jeux de 52 cartes, soit 312 cartes.
-- Un bankroll initial de 100 unités pour chaque joueur.
-- Trois niveaux de stratégie pour les robots.
-- Trois actions possibles : Hit (`H`), Stand (`S`) et Double (`D`).
-- Calcul automatique de la valeur des As (1 ou 11).
-- Gestion du Blackjack naturel, du Bust et du Soft 17 du croupier.
-- Paiement du Blackjack à 3:2.
-- Sauvegarde et reprise d'une partie avec `pickle`.
+- [1. Project Overview](#1-project-overview)
+- [2. Game Rules and Configuration](#2-game-rules-and-configuration)
+- [3. Installation and Execution](#3-installation-and-execution)
+- [4. Complete Game Flow](#4-complete-game-flow)
+- [5. Architecture and Design Choices](#5-architecture-and-design-choices)
+- [6. Data Structures](#6-data-structures)
+- [7. Function Reference](#7-function-reference)
+- [8. Robot Strategies](#8-robot-strategies)
+- [9. Score Calculation and Special Cases](#9-score-calculation-and-special-cases)
+- [10. Payout and Bankroll Management](#10-payout-and-bankroll-management)
+- [11. Saving and Loading a Game](#11-saving-and-loading-a-game)
+- [12. Python Libraries and Techniques](#12-python-libraries-and-techniques)
+- [13. Known Limitations and Possible Improvements](#13-known-limitations-and-possible-improvements)
 
 ---
 
-## 2. Règles et paramètres
+## 1. Project Overview
 
-Les principaux paramètres sont regroupés au début du fichier Python :
+This project implements the main mechanics of Blackjack in a text-based console environment. Each player competes independently against the dealer; players do not compete directly against one another.
 
-| Constante | Valeur | Signification |
+The program is designed to be clear, modular, and easy to follow. Its logic is divided into functions that share a central dictionary named `game_info`. Cards are represented by tuples, players by dictionaries, and collections of cards or players by lists.
+
+### Main Features
+
+- 1 to 5 players in total, with human and robot players supported at the same table.
+- A card shoe containing 6 standard decks (312 cards).
+- An initial bankroll of 100 units for each player.
+- Three robot difficulty levels.
+- Three available actions: Hit (`H`), Stand (`S`), and Double (`D`).
+- Automatic Ace valuation (1 or 11).
+- Natural Blackjack, Bust, and dealer Soft 17 handling.
+- 3:2 payout for a winning natural Blackjack.
+- Game saving and loading using `pickle`.
+
+---
+
+## 2. Game Rules and Configuration
+
+The main game settings are defined at the beginning of the Python file:
+
+| Constant | Value | Description |
 |---|---:|---|
-| `NB_DECKS` | 6 | Nombre de jeux de cartes dans le sabot |
-| `MAX_PLAYERS` | 5 | Nombre maximal de joueurs |
-| `INITIAL_BANKROLL` | 100 | Argent initial de chaque joueur |
-| `MIN_BET` | 1 | Mise minimale |
-| `CUT_CARD_THRESHOLD` | 50 | Seuil de renouvellement du sabot |
-| `SAVE_FILE` | `game_info.pkl` | Nom du fichier de sauvegarde |
+| `NB_DECKS` | 6 | Number of decks in the shoe |
+| `MAX_PLAYERS` | 5 | Maximum number of players |
+| `INITIAL_BANKROLL` | 100 | Starting bankroll for each player |
+| `MIN_BET` | 1 | Minimum bet |
+| `CUT_CARD_THRESHOLD` | 50 | Shoe renewal threshold |
+| `SAVE_FILE` | `game_info.pkl` | Save file name |
 
-### Valeur des cartes
+### Card Values
 
-| Carte | Valeur |
+| Card | Value |
 |---|---:|
-| 2 à 10 | Valeur indiquée sur la carte |
+| 2–10 | Face value |
 | J, Q, K | 10 |
-| A | 1 ou 11, selon le total de la main |
+| A | 1 or 11, depending on the hand total |
 
-### Actions du joueur
+### Player Actions
 
-- **Hit (`H`)** : tirer une carte supplémentaire.
-- **Stand (`S`)** : conserver sa main et terminer son tour.
-- **Double (`D`)** : doubler la mise, tirer une seule carte supplémentaire, puis terminer son tour.
+- **Hit (`H`)**: Draw one additional card.
+- **Stand (`S`)**: Keep the current hand and end the turn.
+- **Double (`D`)**: Double the bet, draw exactly one additional card, and end the turn.
 
-Dans cette version, le Double est proposé lorsque le joueur possède exactement deux cartes et que son bankroll est au moins égal à sa mise actuelle.
+In this implementation, Double is offered when the player has exactly two cards and their bankroll is at least equal to the current bet.
 
-### Règle du croupier
+### Dealer Rule
 
-Le croupier tire lorsque son total est inférieur à 17. Le programme applique également la règle **Hit Soft 17 (H17)** : lorsque le croupier possède un Soft 17 (un total de 17 avec un As compté pour 11), il tire une nouvelle carte.
+The dealer must draw when the hand total is below 17. This implementation also follows the **Hit Soft 17 (H17)** rule: if the dealer has a Soft 17 (a total of 17 with an Ace counted as 11), the dealer draws another card.
 
-### Règles non implémentées
+### Rules Not Implemented
 
-Les actions Split, Surrender et Insurance ne sont pas disponibles dans cette version.
+The following actions are not available in this version:
+
+- Split
+- Surrender
+- Insurance
 
 ---
 
-## 3. Lancer le programme
+## 3. Installation and Execution
 
-### Prérequis
+### Requirements
 
 - Python 3
-- Aucun paquet externe à installer : le programme utilise uniquement des modules de la bibliothèque standard.
+- No external packages are required. The program uses only Python standard-library modules.
 
-### Exécution
+### Run the Game
 
-Placez `blackjack_reconstitue_v5.py` dans votre dossier de projet, ouvrez un terminal dans ce dossier, puis exécutez :
-
-```bash
-python blackjack_reconstitue_v5.py
-```
-
-Sur certains systèmes, la commande peut être :
+Open a terminal in the project directory and run:
 
 ```bash
-python3 blackjack_reconstitue_v5.py
+python blackjack.py
 ```
 
-### Menu principal
+On some systems, use:
 
-Le programme affiche quatre choix :
+```bash
+python3 blackjack.py
+```
 
-1. **Nouvelle partie** : configure les joueurs et commence une nouvelle partie.
-2. **Charger une partie** : lit le fichier `game_info.pkl`, s'il existe.
-3. **Lire les règles** : affiche un rappel des règles et des commandes.
-4. **Quitter** : ferme le programme.
+### Main Menu
 
-### Configuration d'une nouvelle partie
+The program displays four options:
 
-Le programme demande le nombre de joueurs humains et le nombre de robots. Le total doit être compris entre 1 et 5.
+1. **New Game** — Configure the players and start a new game.
+2. **Load Game** — Load `game_info.pkl`, if the save file exists.
+3. **Read Rules** — Display a summary of the game rules and commands.
+4. **Quit** — Exit the program.
 
-Pour chaque joueur humain, un nom est demandé. Pour chaque robot, le niveau de difficulté doit être choisi entre 1 et 3. Chaque joueur commence avec 100 unités.
+### New Game Setup
+
+The program asks for the number of human players and robot players. The total number of players must be between 1 and 5.
+
+A name is requested for each human player. For each robot, the user selects a difficulty level from 1 to 3. Every player starts with a bankroll of 100 units.
 
 ---
 
-## 4. Déroulement complet d'une manche
+## 4. Complete Game Flow
 
-La fonction `game_start(game_info)` contrôle le cycle principal. Elle appelle les fonctions spécialisées dans l'ordre nécessaire.
+The `game_start(game_info)` function controls the main game cycle. It calls the specialized functions in the required order.
 
 ```text
 main()
- ├── Nouvelle partie
+ ├── New Game
  │    └── initial_game()
- │         ├── Configuration des joueurs
+ │         ├── Configure players
  │         └── build_shoe()
  │
- └── game_start(game_info) — boucle des manches
-      ├── Vérifier le sabot
+ └── game_start(game_info) — round loop
+      ├── Check the card shoe
       ├── print_state()
       ├── betting()
       ├── dealing_all()
-      ├── print_state() — carte du croupier masquée
+      ├── print_state() — dealer's hidden card
       ├── player_round()
       ├── dealer_round()
-      ├── print_state() — main du croupier révélée
+      ├── print_state() — reveal dealer's hand
       ├── payout()
       ├── clean()
-      └── Sauvegarder / Continuer / Quitter
+      └── Save / Continue / Exit
 ```
 
-### Étape 1 — Vérification du sabot
+### Step 1 — Check the Card Shoe
 
-Avant le début d'une manche, le programme vérifie le nombre de cartes restantes. Si le sabot contient moins de 50 cartes, il est reconstruit et mélangé.
+Before a round begins, the program checks the number of cards remaining in the shoe. If fewer than 50 cards remain, the shoe is rebuilt and shuffled.
 
-La fonction `ensure_shoe(game_info, min_needed=1)` est aussi appelée avant les tirages. Elle vérifie que le sabot est suffisamment rempli selon le seuil défini par le programme. Dans cette implémentation, le seuil effectif est `max(CUT_CARD_THRESHOLD, min_needed)` : un sabot qui passe sous 50 cartes est donc renouvelé avant le tirage suivant.
+The function `ensure_shoe(game_info, min_needed=1)` is also called before card draws. It checks whether the shoe contains enough cards according to the threshold defined by the program. In this implementation, the effective threshold is `max(CUT_CARD_THRESHOLD, min_needed)`. Therefore, the shoe is renewed before a draw whenever fewer than 50 cards remain.
 
-Cette vérification protège les opérations de retrait de carte avec `pop(0)`.
+This check protects card-drawing operations that use `pop(0)`.
 
-### Étape 2 — Affichage et mises
+### Step 2 — Display the Game State and Place Bets
 
-`print_state()` affiche les soldes, les mises, les cartes et les points. Ensuite, `betting()` demande à chaque joueur de définir sa mise.
+`print_state()` displays player bankrolls, bets, cards, and scores. Then, `betting()` asks each player to place a bet.
 
-- Le joueur humain saisit un montant.
-- Le robot calcule automatiquement sa mise à partir de son bankroll.
-- La saisie humaine est vérifiée : elle doit être numérique, au moins égale à 1 et ne pas dépasser le bankroll disponible.
+- Human players enter a bet manually.
+- Robots calculate their bets automatically based on their bankroll.
+- Human input is validated: it must be numeric, at least 1, and no greater than the available bankroll.
 
-La mise est enregistrée dans `p["bet"]`.
+The bet is stored in `p["bet"]`.
 
-### Étape 3 — Distribution initiale
+### Step 3 — Initial Deal
 
-`dealing_all()` distribue deux cartes à chaque joueur qui a une mise positive et deux cartes au croupier. La distribution se fait en deux passages : une carte par joueur puis une carte au croupier à chaque passage.
+`dealing_all()` deals two cards to every player with a positive bet and two cards to the dealer. Dealing takes place in two passes: one card to each player, followed by one card to the dealer in each pass.
 
-Chaque carte est retirée du début de la liste du sabot avec :
+Each card is removed from the beginning of the shoe:
 
 ```python
 draw_card = game_info["card_lst"].pop(0)
 ```
 
-La deuxième carte du croupier est ensuite masquée dans l'affichage pour conserver le principe de la carte cachée.
+The dealer's second card is hidden in the console display.
 
-À la fin de la distribution, le programme détecte les Blackjacks naturels et les éventuels dépassements de 21.
+After the initial deal, the program checks for natural Blackjacks and possible Busts.
 
-### Étape 4 — Tour des joueurs
+### Step 4 — Players' Turns
 
-`player_round()` parcourt les joueurs dans l'ordre.
+`player_round()` processes players one by one.
 
-- Un joueur ayant déjà un Blackjack naturel ou un Bust ne prend pas de nouvelle décision.
-- Un joueur humain voit l'état de la table et saisit `H`, `S` ou, si les conditions sont remplies, `D`.
-- Un robot reçoit une décision de `robot_command()` selon son niveau.
-- Après un Hit, le total est recalculé.
-- Si le total dépasse 21, le joueur est en Bust et son tour s'arrête.
-- Si le joueur choisit Double, sa mise est doublée, une seule carte est tirée et son tour se termine.
+- A player who already has a natural Blackjack or a Bust does not make another decision.
+- Human players see the current game state and enter `H`, `S`, or `D` when Double is allowed.
+- Robots receive an automatic decision from `robot_command()` according to their difficulty level.
+- After a Hit, the player's score is recalculated.
+- If the score exceeds 21, the player Busts and their turn ends.
+- If the player chooses Double, the bet is doubled, exactly one card is drawn, and the turn ends.
 
-### Étape 5 — Tour du croupier
+### Step 5 — Dealer's Turn
 
-`dealer_round()` applique automatiquement la règle du croupier :
+`dealer_round()` automatically applies the dealer rules:
 
-1. Le total est calculé.
-2. Si le croupier a déjà un Blackjack ou atteint 21, son tour s'arrête.
-3. Il tire si son total est inférieur à 17.
-4. Il tire également sur Soft 17.
-5. Il s'arrête sur les autres totaux de 17 ou plus.
+1. Calculate the dealer's hand total.
+2. If the dealer has a natural Blackjack or has reached 21, the turn ends.
+3. Draw if the total is below 17.
+4. Also draw on Soft 17.
+5. Stand on other totals of 17 or higher.
 
-### Étape 6 — Résultat et nettoyage
+### Step 6 — Payout and Cleanup
 
-`payout()` compare chaque main au résultat du croupier et ajuste le bankroll.
+`payout()` compares each player's hand with the dealer's result and updates the bankroll.
 
-`clean()` vide ensuite les mains, remet les mises et les indicateurs à zéro, puis augmente le numéro de manche. Le sabot et les bankrolls sont conservés pour la manche suivante.
+`clean()` then clears the hands, resets the bets and status flags, and increments the round number. The card shoe and player bankrolls are preserved for the next round.
 
-À la fin de la manche, le programme propose :
+At the end of the round, the program offers three options:
 
-- `S` : sauvegarder et revenir au menu principal ;
-- `C` : continuer avec la manche suivante ;
-- `E` : quitter la partie et revenir au menu principal.
-
----
-
-## 5. Architecture et choix de conception
-
-### 5.1 Programmation structurée
-
-Le programme utilise une approche procédurale : les responsabilités sont réparties entre des fonctions, sans créer de classes Python.
-
-Ce choix correspond à l'organisation initiale du projet et permet de suivre le déroulement du jeu étape par étape.
-
-### 5.2 Un dictionnaire central : `game_info`
-
-`game_info` regroupe l'état général de la partie. Les fonctions reçoivent ce dictionnaire en paramètre et lisent ou modifient les données nécessaires.
-
-Cela évite de transmettre séparément le sabot, les joueurs, la main du croupier et le numéro de manche à chaque fonction.
-
-### 5.3 Séparation des responsabilités
-
-Les fonctions ont des rôles distincts :
-
-- initialisation et sabot ;
-- affichage ;
-- mises et distribution ;
-- décisions des joueurs ;
-- stratégie du croupier ;
-- calcul des résultats ;
-- sauvegarde et nettoyage.
-
-La boucle principale orchestre ces fonctions sans contenir elle-même tous les détails des règles.
-
-### 5.4 Structures Python utilisées
-
-- **Dictionnaire (`dict`)** : stocker les données de la partie et les informations de chaque joueur.
-- **Liste (`list`)** : stocker le sabot, les joueurs et les cartes d'une main.
-- **Tuple (`tuple`)** : représenter une carte avec son rang et sa couleur.
-- **Booléen (`bool`)** : mémoriser les états Blackjack et Bust.
-- **Boucles `for` et `while`** : parcourir les joueurs, distribuer les cartes et répéter les décisions.
-- **Conditions `if / elif / else`** : appliquer les règles et contrôler les actions.
+- `S` — Save the game and return to the main menu.
+- `C` — Continue with the next round.
+- `E` — Exit the current game and return to the main menu.
 
 ---
 
-## 6. Structure des données
+## 5. Architecture and Design Choices
 
-### 6.1 Dictionnaire `game_info`
+### 5.1 Structured Programming
+
+The program uses a procedural approach. Responsibilities are divided among functions, without defining Python classes.
+
+This design follows the original project structure and makes it possible to understand the game step by step.
+
+### 5.2 A Central Dictionary: `game_info`
+
+`game_info` stores the overall state of the game. Functions receive this dictionary as an argument and read or update the data they need.
+
+This avoids passing the card shoe, player list, dealer's hand, and round number separately to every function.
+
+### 5.3 Separation of Responsibilities
+
+The functions have distinct responsibilities:
+
+- Initialization and card-shoe management
+- Display
+- Betting and dealing
+- Player decisions
+- Dealer strategy
+- Score calculation and payouts
+- Saving, loading, and cleanup
+
+The main game loop coordinates these functions without containing every detail of the game rules itself.
+
+### 5.4 Python Data Structures
+
+- **Dictionary (`dict`)** — Stores the game state and each player's information.
+- **List (`list`)** — Stores the card shoe, players, and cards in a hand.
+- **Tuple (`tuple`)** — Represents a card using its rank and suit.
+- **Boolean (`bool`)** — Stores Blackjack and Bust states.
+- **`for` and `while` loops** — Iterate through players, deal cards, and repeat player decisions.
+- **`if / elif / else` conditions** — Apply game rules and validate actions.
+
+---
+
+## 6. Data Structures
+
+### 6.1 The `game_info` Dictionary
 
 ```python
 game_info = {
-    "card_lst": [],              # Cartes restantes dans le sabot
-    "player_status": [],          # Liste des joueurs
-    "dealer_hand": [],            # Main du croupier
-    "round": 1,                   # Numéro de la manche
-    "dealer_blackjack": False,    # Blackjack naturel du croupier
-    "dealer_bust": False          # Dépassement de 21 du croupier
+    "card_lst": [],              # Cards remaining in the shoe
+    "player_status": [],         # List of players
+    "dealer_hand": [],           # Dealer's hand
+    "round": 1,                  # Current round number
+    "dealer_blackjack": False,   # Dealer has a natural Blackjack
+    "dealer_bust": False         # Dealer's total exceeds 21
 }
 ```
 
-### 6.2 Dictionnaire d'un joueur
+### 6.2 Player Dictionary
 
 ```python
 player = {
     "name": "Alice",
-    "is_player": True,            # True : humain ; False : robot
-    "robot_level": 0,             # Niveau du robot (1 à 3)
-    "bankroll": 100,              # Argent disponible
-    "bet": 0,                     # Mise de la manche
-    "player_hand": [],            # Cartes du joueur
-    "is_blackjack": False,        # Blackjack naturel
-    "is_bust": False              # Total supérieur à 21
+    "is_player": True,            # True: human; False: robot
+    "robot_level": 0,             # Robot level (1 to 3)
+    "bankroll": 100,              # Available money
+    "bet": 0,                     # Current round's bet
+    "player_hand": [],            # Player's cards
+    "is_blackjack": False,        # Natural Blackjack
+    "is_bust": False              # Total exceeds 21
 }
 ```
 
-Pour un joueur humain, `is_player` vaut `True`. Pour un robot, `is_player` vaut `False` et `robot_level` contient son niveau.
+For a human player, `is_player` is `True`. For a robot, `is_player` is `False` and `robot_level` stores its difficulty level.
 
-### 6.3 Représentation d'une carte
+### 6.3 Card Representation
 
-Une carte est un tuple :
+A card is represented by a tuple:
 
 ```python
 ("A", "♠")
@@ -297,178 +300,178 @@ Une carte est un tuple :
 ("K", "♦")
 ```
 
-Le premier élément représente le rang de la carte et le deuxième sa couleur.
+The first element represents the card rank and the second represents its suit.
 
-Cette représentation est simple et permet d'accéder au rang avec `card[0]` et à la couleur avec `card[1]`.
+This representation is simple and allows the program to access the rank using `card[0]` and the suit using `card[1]`.
 
 ---
 
-## 7. Description des fonctions
+## 7. Function Reference
 
-| Fonction | Responsabilité |
+| Function | Responsibility |
 |---|---|
-| `build_shoe()` | Créer 312 cartes et mélanger le sabot. |
-| `ensure_shoe(game_info, min_needed=1)` | Renouveler le sabot lorsque le seuil de cartes restantes est atteint. |
-| `initial_game()` | Demander la composition de la table et créer `game_info`. |
-| `game_readme()` | Afficher les règles du jeu. |
-| `print_state(game_info, hide_first)` | Afficher les joueurs, les points et les cartes ; masquer la carte cachée du croupier si nécessaire. |
-| `betting(game_info)` | Recueillir les mises humaines et calculer les mises des robots. |
-| `dealing_all(game_info)` | Distribuer les deux cartes initiales. |
-| `cal_points(hand)` | Calculer le total d'une main en gérant les As. |
-| `is_soft(hand)` | Détecter une main contenant encore un As compté pour 11. |
-| `is_blackjack(hand)` | Détecter un Blackjack naturel avec exactement deux cartes et un total de 21. |
-| `card_value(card)` | Convertir la carte visible du croupier en valeur numérique pour la stratégie robot. |
-| `robot_command(hand, dealer_card, valid, robot_level)` | Choisir une action automatique selon le niveau du robot. |
-| `player_round(game_info)` | Gérer les décisions des joueurs humains et robots. |
-| `dealer_round(game_info)` | Faire jouer automatiquement le croupier selon la règle H17. |
-| `payout(game_info)` | Comparer les mains et mettre à jour les bankrolls. |
-| `clean(game_info)` | Réinitialiser les données temporaires de la manche. |
-| `save_game(game_info)` | Sérialiser et enregistrer l'état de la partie avec `pickle`. |
-| `load_game()` | Charger et vérifier une sauvegarde. |
-| `game_start(game_info)` | Orchestrer le déroulement des manches. |
-| `main()` | Afficher le menu principal et orienter l'utilisateur. |
+| `build_shoe()` | Creates and shuffles 312 cards. |
+| `ensure_shoe(game_info, min_needed=1)` | Renews the shoe when the remaining-card threshold is reached. |
+| `initial_game()` | Configures the players and creates `game_info`. |
+| `game_readme()` | Displays the game rules. |
+| `print_state(game_info, hide_first)` | Displays players, scores, and cards; can hide the dealer's hidden card. |
+| `betting(game_info)` | Collects human bets and calculates robot bets. |
+| `dealing_all(game_info)` | Deals the two initial cards. |
+| `cal_points(hand)` | Calculates a hand's total while handling Aces. |
+| `is_soft(hand)` | Detects whether a hand still contains an Ace counted as 11. |
+| `is_blackjack(hand)` | Detects a natural Blackjack (exactly two cards totaling 21). |
+| `card_value(card)` | Converts the dealer's visible card into a numeric value for robot decisions. |
+| `robot_command(hand, dealer_card, valid, robot_level)` | Selects an automatic action according to the robot's level. |
+| `player_round(game_info)` | Manages human and robot players' decisions. |
+| `dealer_round(game_info)` | Runs the dealer's turn according to the H17 rule. |
+| `payout(game_info)` | Compares hands and updates player bankrolls. |
+| `clean(game_info)` | Resets temporary round data. |
+| `save_game(game_info)` | Saves the game state using `pickle`. |
+| `load_game()` | Loads and checks a saved game. |
+| `game_start(game_info)` | Coordinates the sequence of rounds. |
+| `main()` | Displays the main menu and handles user choices. |
 
 ---
 
-## 8. Stratégies des robots
+## 8. Robot Strategies
 
-La fonction `robot_command()` renvoie une action parmi celles autorisées (`H`, `S` et éventuellement `D`).
+The `robot_command()` function returns one of the currently valid actions: `H`, `S`, or, when allowed, `D`.
 
-| Niveau | Logique implémentée |
+| Level | Implemented logic |
 |---|---|
-| Niveau 1 — Aléatoire | Choisit `H` ou `S` avec une probabilité de 50 % pour chaque action. |
-| Niveau 2 — Simple | Tire avec 11 points ou moins ; entre 12 et 16, tire si la carte visible du croupier vaut au moins 6, sinon reste ; reste à partir de 17. |
-| Niveau 3 — Avancé | Applique la logique du niveau 2, mais choisit `D` lorsque le joueur possède exactement 11 points et que le Double est autorisé. |
+| Level 1 — Random | Chooses `H` or `S` with a 50% probability for each action. |
+| Level 2 — Basic | Hits on 11 or less; on 12–16, hits if the dealer's visible card is worth at least 6 and otherwise stands; stands on 17 or more. |
+| Level 3 — Advanced | Uses the Level 2 logic, but chooses `D` when the player's total is exactly 11 and Double is allowed. |
 
-Le niveau 3 est une stratégie heuristique simple. Il ne s'agit pas d'une stratégie optimale calculée à partir de tableaux statistiques complets.
+Level 3 is a simple heuristic strategy. It is not a mathematically optimized Blackjack strategy based on complete statistical tables.
 
-Pour les joueurs humains, le programme affiche également une suggestion issue de la stratégie de niveau 3. Le joueur reste libre de choisir une autre action autorisée.
+For human players, the program also displays a suggested action generated by the Level 3 strategy. The human player remains free to choose any other valid action.
 
 ---
 
-## 9. Calcul des points et cas particuliers
+## 9. Score Calculation and Special Cases
 
-### 9.1 Calcul des points — `cal_points()`
+### 9.1 Score Calculation — `cal_points()`
 
-Le programme commence par compter chaque As comme 11. Si le total dépasse 21, il réduit successivement la valeur d'un As de 11 à 1, ce qui revient à soustraire 10 au total.
+The program initially counts every Ace as 11. If the total exceeds 21, it successively changes an Ace from 11 to 1 by subtracting 10 from the total.
 
-Exemple :
+Examples:
 
 ```text
 A + 9       = 20
-A + 9 + 5   = 15   (l'As passe de 11 à 1)
-A + A + 9   = 21   (un As vaut 11 et l'autre vaut 1)
+A + 9 + 5   = 15   (the Ace changes from 11 to 1)
+A + A + 9   = 21   (one Ace counts as 11 and the other as 1)
 ```
 
 ### 9.2 Soft Hand — `is_soft()`
 
-Une main est Soft lorsqu'elle contient au moins un As qui peut encore compter pour 11 sans dépasser 21.
+A hand is Soft when it contains at least one Ace that can still count as 11 without causing the total to exceed 21.
 
-Cette distinction est utilisée pour appliquer la règle H17 au croupier.
+This distinction is used to apply the dealer's H17 rule.
 
-### 9.3 Blackjack naturel — `is_blackjack()`
+### 9.3 Natural Blackjack — `is_blackjack()`
 
-Le Blackjack naturel est détecté par la condition :
+A natural Blackjack is detected using the condition:
 
 ```python
 len(hand) == 2 and cal_points(hand) == 21
 ```
 
-Un total de 21 obtenu avec trois cartes ou plus n'est donc pas un Blackjack naturel ; il s'agit d'un total de 21 ordinaire.
+A total of 21 reached with three or more cards is not a natural Blackjack; it is an ordinary 21.
 
 ### 9.4 Bust
 
-Un joueur ou le croupier est en Bust lorsque son total dépasse 21. Un joueur en Bust perd sa mise et ne continue pas son tour.
+A player or the dealer Busts when the hand total exceeds 21. A player who Busts loses the bet and cannot continue the turn.
 
 ---
 
-## 10. Paiement et gestion du bankroll
+## 10. Payout and Bankroll Management
 
-Le programme applique les résultats suivants :
+The program applies the following results:
 
-| Résultat | Variation nette du bankroll |
+| Result | Net change to bankroll |
 |---|---:|
-| Blackjack naturel gagnant | `+1,5 × mise` |
-| Victoire normale | `+1 × mise` |
-| Égalité | `0` |
-| Défaite ou Bust | `−1 × mise` |
+| Winning natural Blackjack | `+1.5 × bet` |
+| Normal win | `+1 × bet` |
+| Push (tie) | `0` |
+| Loss or Bust | `−1 × bet` |
 
-Dans `payout()`, les gains bruts théoriques sont comparés à la mise déjà enregistrée afin de calculer la variation nette appliquée au bankroll.
+In `payout()`, the theoretical gross return is compared with the original bet to calculate the net change applied to the bankroll.
 
-Exemple avec une mise de 10 unités :
+Example with a bet of 10 units:
 
-- Blackjack gagnant : variation de `+15`, le bankroll augmente de 15.
-- Victoire normale : variation de `+10`.
-- Égalité : aucune variation.
-- Défaite : variation de `−10`.
+- Winning Blackjack: net change of `+15`.
+- Normal win: net change of `+10`.
+- Push: no change.
+- Loss: net change of `−10`.
 
-**Choix de gestion :** la mise est enregistrée dans `bet`, mais elle n'est pas soustraite du bankroll au moment de `betting()`. Le règlement applique directement la variation nette au bankroll. Le contrôle de la mise et du Double utilise donc le bankroll disponible avant le règlement.
-
----
-
-## 11. Sauvegarde et chargement
-
-Le programme utilise le module standard `pickle`.
-
-- `save_game(game_info)` écrit le dictionnaire complet dans `game_info.pkl`.
-- `load_game()` lit le fichier et vérifie la présence des clés principales avant de reprendre la partie.
-
-La sauvegarde est proposée à la fin d'une manche, après l'appel à `clean()`. Le fichier contient donc l'état de la partie entre deux manches : les bankrolls, les joueurs, le sabot restant et le numéro de la prochaine manche.
-
-Le fichier `game_info.pkl` est créé dans le répertoire courant depuis lequel le programme est lancé.
-
-> **Précaution :** `pickle` est adapté à la sauvegarde locale de ce projet. Il ne faut pas charger un fichier pickle provenant d'une source inconnue, car le chargement d'un pickle non fiable peut exécuter du code.
+**Bankroll design choice:** the bet is stored in `bet`, but it is not deducted from the bankroll during `betting()`. The payout function applies the net gain or loss directly to the bankroll. The bet validation and Double eligibility checks therefore use the bankroll available before settlement.
 
 ---
 
-## 12. Bibliothèques et techniques Python
+## 11. Saving and Loading a Game
 
-### Bibliothèques
+The program uses the standard Python `pickle` module.
 
-| Bibliothèque | Utilisation |
+- `save_game(game_info)` writes the complete dictionary to `game_info.pkl`.
+- `load_game()` reads the file and checks that the main dictionary keys are present before resuming the game.
+
+Saving is offered at the end of a round, after `clean()` has been called. The file therefore stores the game state between rounds: player bankrolls, players, the remaining shoe, and the next round number.
+
+The `game_info.pkl` file is created in the current working directory from which the program is launched.
+
+> **Security note:** `pickle` is suitable for local saving in this project. Never load a pickle file from an untrusted source, because loading an untrusted pickle can execute code.
+
+---
+
+## 12. Python Libraries and Techniques
+
+### Libraries
+
+| Library | Usage |
 |---|---|
-| `random` | Mélanger le sabot avec `random.shuffle()` et prendre des décisions aléatoires pour le robot de niveau 1. |
-| `pickle` | Sauvegarder et recharger le dictionnaire `game_info`. |
-| `os` | Importée dans le fichier actuel ; elle n'est pas utilisée par la logique du jeu. |
+| `random` | Shuffles the shoe with `random.shuffle()` and supports random decisions for Level 1 robots. |
+| `pickle` | Saves and reloads the `game_info` dictionary. |
+| `os` | Imported in the current file but not used by the game logic. |
 
-Aucune dépendance externe n'est nécessaire.
+No external dependencies are required.
 
-### Techniques Python mobilisées
+### Python Techniques Used
 
-- `random.shuffle()` : mélange la liste des cartes.
-- `random.random()` : produit une valeur aléatoire pour la décision du robot de niveau 1.
-- `random.randint()` : contribue au calcul de la mise automatique des robots.
-- `list.append()` : ajoute une carte à une main.
-- `list.pop(0)` : retire la première carte du sabot.
-- `max()` et `min()` : contrôlent les limites de mise et le seuil de vérification du sabot.
-- `input()` et `print()` : gèrent l'interface en console.
-- `try / except` : sécurise certaines saisies et opérations de sauvegarde/chargement.
-- `pickle.dump()` et `pickle.load()` : enregistrent et restaurent l'état de la partie.
-
----
-
-## 13. Limites connues et évolutions possibles
-
-Cette version constitue une base jouable et lisible, mais certaines règles ou améliorations ne sont pas couvertes :
-
-1. **Split, Surrender et Insurance** : ces actions ne sont pas implémentées.
-2. **Stratégie des robots** : les niveaux 2 et 3 utilisent des règles heuristiques simples, pas une stratégie statistiquement optimale.
-3. **Sauvegarde** : elle est proposée à la fin d'une manche, et non au milieu d'un tour.
-4. **Interface** : le jeu fonctionne dans le terminal ; aucune interface graphique n'est fournie.
-5. **Gestion du sabot** : le sabot est reconstruit dès que son nombre de cartes passe sous 50, y compris lors de la vérification précédant un tirage.
-6. **Tests automatisés** : le fichier ne contient pas encore de suite de tests unitaires.
-
-### Pistes d'amélioration
-
-- Ajouter des tests unitaires pour `cal_points()`, `is_soft()`, `is_blackjack()` et `payout()`.
-- Séparer les règles du jeu, l'affichage et la persistance dans plusieurs fichiers Python.
-- Ajouter Split, Surrender et Insurance.
-- Améliorer les stratégies des robots.
-- Ajouter un historique des manches et des statistiques de gains/pertes.
-- Améliorer la validation des sauvegardes et la gestion des erreurs.
+- `random.shuffle()` — Shuffles the list of cards.
+- `random.random()` — Generates a random value for Level 1 robot decisions.
+- `random.randint()` — Contributes to the automatic bet calculation for robots.
+- `list.append()` — Adds a card to a hand.
+- `list.pop(0)` — Removes the first card from the shoe.
+- `max()` and `min()` — Control bet limits and the shoe-check threshold.
+- `input()` and `print()` — Handle the console interface.
+- `try / except` — Handles selected input and file-operation errors.
+- `pickle.dump()` and `pickle.load()` — Save and restore the game state.
 
 ---
 
-## Licence et contexte du projet
+## 13. Known Limitations and Possible Improvements
 
-Projet pédagogique réalisé dans le cadre du cursus MIAGE APC à l'Université Toulouse 1 Capitole. Les noms des auteurs et le contexte correspondent aux documents de projet fournis.
+This version provides a playable and readable foundation, but some rules and improvements are not covered yet:
+
+1. **Split, Surrender, and Insurance** — These actions are not implemented.
+2. **Robot strategy** — Levels 2 and 3 use simple heuristics rather than an optimal statistical strategy.
+3. **Saving** — Saving is offered at the end of a round, not in the middle of a player's turn.
+4. **Interface** — The game runs in the terminal; no graphical interface is provided.
+5. **Card shoe management** — The shoe is rebuilt whenever fewer than 50 cards remain, including during the check immediately before a draw.
+6. **Automated tests** — The current file does not yet include a unit-test suite.
+
+### Possible Future Improvements
+
+- Add unit tests for `cal_points()`, `is_soft()`, `is_blackjack()`, and `payout()`.
+- Separate game rules, display logic, and persistence into different Python files.
+- Implement Split, Surrender, and Insurance.
+- Improve the robot strategies.
+- Add a round history and statistics for wins and losses.
+- Improve save-file validation and error handling.
+
+---
+
+## Project Context
+
+Educational project developed as part of the MIAGE APC program at Université Toulouse 1 Capitole. The authors and project context are based on the supplied project documents.
