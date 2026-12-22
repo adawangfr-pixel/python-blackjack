@@ -470,8 +470,3 @@ This version provides a playable and readable foundation, but some rules and imp
 - Add a round history and statistics for wins and losses.
 - Improve save-file validation and error handling.
 
----
-
-## Project Context
-
-Educational project developed as part of the MIAGE APC program at Université Toulouse 1 Capitole. The authors and project context are based on the supplied project documents.
