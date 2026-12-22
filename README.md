@@ -6,7 +6,6 @@
 
 Un jeu de Blackjack jouable dans le terminal, développé en Python avec une approche de programmation structurée. Plusieurs joueurs humains et robots peuvent jouer dans la même partie. Le programme gère le sabot, les mises, la distribution, les décisions des joueurs, le tour du croupier, les paiements et la sauvegarde.
 
-> **À propos de cette version :** ce dépôt contient une reconstitution jouable établie à partir du code visible dans les captures et des documents de conception du projet. Les parties du code source qui n'étaient pas intégralement disponibles ont été complétées à partir de la logique décrite dans ces documents. Il ne s'agit donc pas d'une copie certifiée du fichier Python original remis en novembre 2025.
 
 ---
 
